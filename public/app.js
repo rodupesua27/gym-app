@@ -396,6 +396,8 @@
     o.addEventListener('touchmove', ev => { if (o.scrollHeight <= o.clientHeight + 1) ev.preventDefault(); }, { passive: false });
     // iOS coloca el cursor al final después de enfocar, así que se selecciona con un pequeño retraso.
     o.addEventListener('focusin', ev => { const el = ev.target; if (el.matches && el.matches('input[data-f]')) setTimeout(() => el.select(), 60); });
+    // iOS desplaza toda la pantalla al escribir; al salir del campo la devolvemos arriba para poder llegar a Volver.
+    o.addEventListener('focusout', () => setTimeout(() => { window.scrollTo(0, 0); o.scrollTop = o.scrollTop; }, 150));
     // Mantiene al día la línea de resumen (minutos · kg · series) al editar.
     const updSum = () => {
       const el = o.querySelector('[data-psum]');

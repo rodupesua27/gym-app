@@ -391,6 +391,7 @@
           <input data-f="kg" inputmode="decimal" value="${esc(x.kg)}" placeholder="" aria-label="kg"><input data-f="reps" inputmode="numeric" value="${esc(x.reps)}" placeholder="" aria-label="repeticiones">
           <span class="ck" style="display:flex;align-items:center;justify-content:center">${ICON.check}</span></div>`; }).join('')}<div class="xsetbtns"><button class="btn small" data-padd="${ei}">+ Serie</button><button class="btn small" data-pdel="${ei}">− Serie</button></div></section>`; }).join('')}
       <button class="btn full" style="margin-top:18px" data-addpast="1">+ Añadir ejercicio</button>
+      <button class="btn full" style="margin-top:10px" data-date="1">Cambiar fecha</button>
       <div style="margin-top:56px;padding-top:24px;border-top:1px solid var(--line)"><button class="btn danger full" data-del="1">Borrar sesión</button></div>`;
     o.addEventListener('touchmove', ev => { if (o.scrollHeight <= o.clientHeight + 1) ev.preventDefault(); }, { passive: false });
     // iOS coloca el cursor al final después de enfocar, así que se selecciona con un pequeño retraso.
@@ -468,6 +469,20 @@
       else if (b.dataset.addpast) {
         const added = await addExercise(s);
         if (added) { document.body.removeChild(o); sessionPage(id); }
+      }
+      else if (b.dataset.date) {
+        const today = isoDay(Date.now());
+        const cur = sessions.find(x => x.id === id);
+        if (!cur) return;
+        const picked = await sheet(`<h3>Cambiar fecha</h3><p class="muted"><small>Se mantiene la hora y la duración del entreno.</small></p><input type="date" data-sdate value="${isoDay(cur.start)}" max="${today}" style="width:100%;margin-top:10px">`,
+          [{ label: 'Cancelar', v: null }, { label: 'Guardar', cls: 'accent', v: o => o.querySelector('[data-sdate]').value }]);
+        if (!picked || picked > today) return;
+        const old = new Date(cur.start), [yy, mm, dd] = picked.split('-').map(Number);
+        const ns = new Date(yy, mm - 1, dd, old.getHours(), old.getMinutes(), old.getSeconds(), old.getMilliseconds()).getTime();
+        const delta = ns - cur.start;
+        cur.start += delta; cur.end += delta;
+        sessions.sort((a, c) => a.start - c.start);
+        save(K.s, sessions); document.body.removeChild(o); sessionPage(id); render();
       }
       else if (b.dataset.del) {
         const ok = await sheet('<h3>Borrar sesión</h3><p class="muted">No se puede deshacer.</p>', [{ label: 'No', v: false }, { label: 'Borrar', cls: 'accent', v: true }]);

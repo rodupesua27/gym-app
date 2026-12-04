@@ -474,8 +474,20 @@
         const today = isoDay(Date.now());
         const cur = sessions.find(x => x.id === id);
         if (!cur) return;
-        const picked = await sheet(`<h3>Cambiar fecha</h3><p class="muted"><small>Se mantiene la hora y la duración del entreno.</small></p><input type="date" data-sdate value="${isoDay(cur.start)}" max="${today}" style="width:100%;margin-top:10px">`,
-          [{ label: 'Cancelar', v: null }, { label: 'Guardar', cls: 'accent', v: o => o.querySelector('[data-sdate]').value }]);
+        const cd = new Date(cur.start), ty = new Date().getFullYear();
+        const mNames = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const opt = (v, t, sel) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${t}</option>`;
+        const dayOpts = [...Array(31)].map((_, k) => opt(k + 1, k + 1, cd.getDate())).join('');
+        const monOpts = mNames.map((n, k) => opt(k + 1, n, cd.getMonth() + 1)).join('');
+        const yearOpts = [ty - 1, ty].map(y => opt(y, y, cd.getFullYear())).join('');
+        const sel = 'style="flex:1;min-width:0;height:44px;font-size:16px;border-radius:12px"';
+        const picked = await sheet(`<h3>Cambiar fecha</h3><p class="muted"><small>Se mantiene la hora y la duración del entreno.</small></p>
+          <div style="display:flex;gap:8px;margin-top:10px;width:100%;box-sizing:border-box"><select data-sd ${sel}>${dayOpts}</select><select data-sm ${sel}>${monOpts}</select><select data-sy ${sel}>${yearOpts}</select></div>`,
+          [{ label: 'Cancelar', v: null }, { label: 'Guardar', cls: 'accent', v: o => {
+            const y = +o.querySelector('[data-sy]').value, m = +o.querySelector('[data-sm]').value;
+            const d = Math.min(+o.querySelector('[data-sd]').value, new Date(y, m, 0).getDate());
+            return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          } }]);
         if (!picked || picked > today) return;
         const old = new Date(cur.start), [yy, mm, dd] = picked.split('-').map(Number);
         const ns = new Date(yy, mm - 1, dd, old.getHours(), old.getMinutes(), old.getSeconds(), old.getMilliseconds()).getTime();
